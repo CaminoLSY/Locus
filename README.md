@@ -1,20 +1,11 @@
 # Locus: Language Model Memory and Inference Systems
 
-Controlled studies of memory mechanisms and inference-time behavior in
-sequence models. Each study is a self-contained package with deterministic
-smoke runs, tests, and archived results.
+Controlled studies of memory mechanisms and inference-time behavior in sequence models.
 
 ## Studies
 
 | Study | Question | Result | Code |
 |---|---|---|---|
-| [Controlled memory probes](memory_mechanisms/controlled_memory_probes/README.md) | What do fixed-state sequence models retain and read out after conflicting key-value writes? | Transformer reaches 0.997 latest-value exact match; GRU and linear-attention baselines stay near 0.28 on a synthetic overwrite probe | [`memory_mechanisms/controlled_memory_probes`](memory_mechanisms/controlled_memory_probes/) |
+| [Controlled memory probes](memory_mechanisms/controlled_memory_probes/README.md) | What do fixed-state models retain and read out after overwriting key-value writes? | Transformer 0.997 latest-value exact match vs ~0.28 for GRU / linear-attention baselines | [`memory_mechanisms/controlled_memory_probes`](memory_mechanisms/controlled_memory_probes/) |
 
-## Citation
-
-If you use a study, cite its README references and this repository
-([`CITATION.cff`](CITATION.cff)).
-
-## License
-
-MIT.
+Citation metadata: [`CITATION.cff`](CITATION.cff). MIT License.
