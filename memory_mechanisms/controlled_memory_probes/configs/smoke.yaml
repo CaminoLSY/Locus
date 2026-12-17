@@ -1,0 +1,24 @@
+task:
+  n_keys: 6
+  p_conflict: 0.5
+model:
+  d: 16
+  n_heads: 2
+  n_layers: 1
+train:
+  steps: 10
+  batch_size: 16
+  lr: 0.003
+  train_samples: 64
+  eval_samples: 32
+main:
+  seeds: [0]
+  models: [gru, linear_ungated, linear_gated, transformer]
+scaling:
+  enabled: true
+  seeds: [0]
+  steps: 6
+  d_values: [8, 16]
+  n_keys_values: [4, 6]
+output_dir: results_smoke
+save_figures: true

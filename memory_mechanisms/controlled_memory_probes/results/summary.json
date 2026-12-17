@@ -1,0 +1,46 @@
+{
+  "study": "controlled_memory_probes",
+  "config": "full.yaml",
+  "n_keys": 8,
+  "p_conflict": 0.5,
+  "d": 32,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "main": [
+    {
+      "model": "gru",
+      "exact_match_mean": 0.2787,
+      "exact_match_std": 0.0049,
+      "stale_error_mean": 0.2155,
+      "stale_error_std": 0.0129,
+      "n_seeds": 3
+    },
+    {
+      "model": "linear_gated",
+      "exact_match_mean": 0.2879,
+      "exact_match_std": 0.0078,
+      "stale_error_mean": 0.2323,
+      "stale_error_std": 0.0062,
+      "n_seeds": 3
+    },
+    {
+      "model": "linear_ungated",
+      "exact_match_mean": 0.2842,
+      "exact_match_std": 0.0045,
+      "stale_error_mean": 0.2537,
+      "stale_error_std": 0.019,
+      "n_seeds": 3
+    },
+    {
+      "model": "transformer",
+      "exact_match_mean": 0.9973,
+      "exact_match_std": 0.0016,
+      "stale_error_mean": 0.0059,
+      "stale_error_std": 0.0033,
+      "n_seeds": 3
+    }
+  ]
+}
