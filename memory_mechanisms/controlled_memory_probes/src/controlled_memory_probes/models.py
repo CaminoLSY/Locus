@@ -5,6 +5,21 @@ import torch
 import torch.nn as nn
 
 
+class LocalMixBlock(nn.Module):
+    """Causal local mixing block: each position combines itself with the previous token."""
+
+    def __init__(self, d: int) -> None:
+        super().__init__()
+        self.mix = nn.Linear(2 * d, d)
+        self.norm = nn.LayerNorm(d)
+        self.ff = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, d))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        prev = torch.cat([x.new_zeros(x.shape[0], 1, x.shape[-1]), x[:, :-1]], dim=1)
+        x = x + self.mix(torch.cat([prev, x], dim=-1))
+        return x + self.ff(self.norm(x))
+
+
 class GRUMemory(nn.Module):
     """GRU over token embeddings; hidden state has size ``d``."""
 
@@ -20,16 +35,18 @@ class GRUMemory(nn.Module):
 
 
 class LinearAttentionMemory(nn.Module):
-    """Recurrent outer-product memory ``S_t = decay * S_{t-1} + k_t v_t^T``.
+    """Local-mixing projections followed by recurrent outer-product memory.
 
-    With ``gated=False`` the decay is 1 (plain additive fast weights). With
-    ``gated=True`` a learned input-dependent scalar forget gate multiplies the
-    state before each write.
+    ``S_t = decay * S_{t-1} + k_t v_t^T``. With ``gated=False`` the decay is 1
+    (plain additive fast weights). With ``gated=True`` a learned input-dependent
+    scalar forget gate multiplies the state before each write. Causal local
+    residual blocks before the recurrence let keys and values bind locally.
     """
 
-    def __init__(self, vocab_size: int, n_values: int, d: int, gated: bool = False) -> None:
+    def __init__(self, vocab_size: int, n_values: int, d: int, gated: bool = False, n_layers: int = 1) -> None:
         super().__init__()
         self.emb = nn.Embedding(vocab_size, d)
+        self.local_blocks = nn.ModuleList([LocalMixBlock(d) for _ in range(max(1, n_layers))])
         self.key = nn.Linear(d, d, bias=False)
         self.query = nn.Linear(d, d, bias=False)
         self.value = nn.Linear(d, d, bias=False)
@@ -41,6 +58,8 @@ class LinearAttentionMemory(nn.Module):
 
     def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
         x = self.emb(input_ids)
+        for block in self.local_blocks:
+            x = block(x)
         keys, queries, values = self.key(x), self.query(x), self.value(x)
         batch, seq_len, d = x.shape
         state = x.new_zeros(batch, d, d)
@@ -110,11 +129,11 @@ def build_model(
     n_layers: int = 1,
 ) -> nn.Module:
     if name == "gru":
-        return GRUMemory(vocab_size, n_values, d)
+        return GRUMemory(vocab_size, n_values, d, num_layers=n_layers)
     if name == "linear_ungated":
-        return LinearAttentionMemory(vocab_size, n_values, d, gated=False)
+        return LinearAttentionMemory(vocab_size, n_values, d, gated=False, n_layers=n_layers)
     if name == "linear_gated":
-        return LinearAttentionMemory(vocab_size, n_values, d, gated=True)
+        return LinearAttentionMemory(vocab_size, n_values, d, gated=True, n_layers=n_layers)
     if name == "transformer":
         return CausalTransformerMemory(vocab_size, n_values, d, n_heads=n_heads, n_layers=n_layers)
     raise ValueError(f"Unknown model: {name}")

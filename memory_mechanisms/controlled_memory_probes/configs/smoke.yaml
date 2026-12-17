@@ -20,5 +20,10 @@ scaling:
   steps: 6
   d_values: [8, 16]
   n_keys_values: [4, 6]
+conflict:
+  enabled: true
+  seeds: [0]
+  steps: 10
+  values: [0.0, 0.5]
 output_dir: results_smoke
 save_figures: true

@@ -27,6 +27,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "d_values": [16, 32, 64],
         "n_keys_values": [4, 8, 16],
     },
+    "conflict": {"enabled": True, "seeds": [0], "steps": 200, "values": [0.0, 0.25, 0.5]},
     "output_dir": "results",
     "save_figures": True,
 }

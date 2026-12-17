@@ -1,0 +1,16 @@
+{
+  "study": "logit_lens_and_attention_diagnostics",
+  "config": "full.yaml",
+  "command": "python -m logit_lens_and_attention_diagnostics.cli --config configs/full.yaml",
+  "date_utc": "2026-12-17T08:32:18Z",
+  "git_commit": "1895f34",
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.13.0+cu126",
+  "transformers": "5.15.1",
+  "model_name": "Qwen/Qwen2.5-0.5B-Instruct",
+  "n_layers": 24,
+  "intervention_layer": 17,
+  "seed": 0,
+  "n_prompts": 16
+}

@@ -30,9 +30,18 @@ def _git_commit() -> str:
         return "unknown"
 
 
-def _run_grid(config: dict, models: list[str], seeds: list[int], n_keys: int, d: int, steps: int) -> pd.DataFrame:
+def _run_grid(
+    config: dict,
+    models: list[str],
+    seeds: list[int],
+    n_keys: int,
+    d: int,
+    steps: int,
+    p_conflict: float | None = None,
+) -> pd.DataFrame:
     rows = []
     train_cfg = config["train"]
+    conflict = float(config["task"]["p_conflict"]) if p_conflict is None else float(p_conflict)
     for model_name in models:
         for seed in seeds:
             row = train_single_run(
@@ -40,7 +49,7 @@ def _run_grid(config: dict, models: list[str], seeds: list[int], n_keys: int, d:
                 seed=seed,
                 n_keys=n_keys,
                 n_values=int(config["n_values"]),
-                p_conflict=float(config["task"]["p_conflict"]),
+                p_conflict=conflict,
                 d=d,
                 steps=steps,
                 batch_size=int(train_cfg["batch_size"]),
@@ -111,6 +120,33 @@ def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Pa
         plt.close(fig)
 
 
+def _save_conflict_figure(conflict: pd.DataFrame, out_dir: Path) -> None:
+    if conflict.empty:
+        return
+    grouped = conflict.groupby(["model", "p_conflict"], as_index=False).agg(
+        exact=("exact_match", "mean"),
+        stale=("stale_error", "mean"),
+    )
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    for model_name, group in grouped.groupby("model"):
+        group = group.sort_values("p_conflict")
+        axes[0].plot(group["p_conflict"], group["exact"], marker="o", label=model_name)
+        axes[1].plot(group["p_conflict"], group["stale"], marker="o", label=model_name)
+    axes[0].set_xlabel("p_conflict")
+    axes[0].set_ylabel("Latest-Value Exact Match")
+    axes[0].set_ylim(0, 1.02)
+    axes[0].set_title("Recall vs overwrite rate")
+    axes[1].set_xlabel("p_conflict")
+    axes[1].set_ylabel("Stale-Read Error")
+    axes[1].set_title("Stale reads vs overwrite rate")
+    for ax in axes:
+        ax.legend(fontsize=8)
+        ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(out_dir / "conflict_sweep.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 def run(config: dict, output_dir: str | None = None, config_path: str | None = None, verbose: bool = True) -> dict:
     out_dir = Path(output_dir or config["output_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -155,8 +191,36 @@ def run(config: dict, output_dir: str | None = None, config_path: str | None = N
         )
         scaling_agg.to_csv(out_dir / "scaling_summary.csv", index=False)
 
+    conflict_frames = []
+    conflict_cfg = config.get("conflict", {})
+    conflict_agg = pd.DataFrame()
+    if conflict_cfg.get("enabled", True):
+        for p_value in conflict_cfg["values"]:
+            df = _run_grid(
+                config,
+                models,
+                list(conflict_cfg["seeds"]),
+                n_keys_main,
+                d_main,
+                int(conflict_cfg["steps"]),
+                p_conflict=float(p_value),
+            )
+            df["sweep"] = "conflict"
+            df["axis_value"] = float(p_value)
+            conflict_frames.append(df)
+        conflict_df = pd.concat(conflict_frames, ignore_index=True)
+        conflict_df.to_csv(out_dir / "conflict_results.csv", index=False)
+        conflict_agg = conflict_df.groupby(["model", "p_conflict"], as_index=False).agg(
+            exact_match_mean=("exact_match", "mean"),
+            exact_match_std=("exact_match", "std"),
+            stale_error_mean=("stale_error", "mean"),
+            stale_error_std=("stale_error", "std"),
+        )
+        conflict_agg.to_csv(out_dir / "conflict_summary.csv", index=False)
+
     if config.get("save_figures", True):
         _save_figures(main_summary, pd.concat(scaling_frames, ignore_index=True) if scaling_frames else pd.DataFrame(), out_dir)
+        _save_conflict_figure(pd.concat(conflict_frames, ignore_index=True) if conflict_frames else pd.DataFrame(), out_dir)
 
     summary = {
         "study": "controlled_memory_probes",
@@ -166,6 +230,7 @@ def run(config: dict, output_dir: str | None = None, config_path: str | None = N
         "d": d_main,
         "seeds": list(config["main"]["seeds"]),
         "main": main_summary.round(4).to_dict(orient="records"),
+        "conflict": conflict_agg.round(4).to_dict(orient="records") if not conflict_agg.empty else [],
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     manifest = {
@@ -180,6 +245,7 @@ def run(config: dict, output_dir: str | None = None, config_path: str | None = N
         "seed": int(config["seed"]),
         "train": config["train"],
         "scaling": scaling_cfg,
+        "conflict": conflict_cfg,
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     if verbose:

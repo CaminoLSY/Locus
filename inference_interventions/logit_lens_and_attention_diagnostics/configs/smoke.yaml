@@ -1,0 +1,14 @@
+model_name: tiny
+use_chat_template: false
+local_files_only: true
+n_prompts: 6
+n_updates: 3
+n_neutral: 4
+seed: 0
+layer: null
+alphas: [0.0, 1.0, 2.0]
+tiny_layers: 2
+tiny_d: 32
+tiny_heads: 2
+output_dir: results_smoke
+save_figures: true

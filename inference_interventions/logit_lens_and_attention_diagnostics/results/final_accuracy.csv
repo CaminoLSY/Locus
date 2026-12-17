@@ -1,0 +1,3 @@
+condition,n,accuracy,target_prob
+conflict,16,0.375,0.4032239214866422
+single,16,1.0,0.9932190217077732

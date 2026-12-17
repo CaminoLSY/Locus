@@ -29,16 +29,22 @@ def test_smoke_cli_produces_all_outputs(tmp_path):
         "main_summary.csv",
         "scaling_results.csv",
         "scaling_summary.csv",
+        "conflict_results.csv",
+        "conflict_summary.csv",
         "summary.json",
         "manifest.json",
         "main_metrics.png",
         "scaling_d.png",
         "scaling_k.png",
+        "conflict_sweep.png",
     ):
         assert (tmp_path / name).is_file(), name
     summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
     assert summary["study"] == "controlled_memory_probes"
     assert summary["n_keys"] == 6
+    assert {row["model"] for row in summary["conflict"]} == {
+        "gru", "linear_ungated", "linear_gated", "transformer"
+    }
     assert {row["model"] for row in summary["main"]} == {
         "gru", "linear_ungated", "linear_gated", "transformer"
     }

@@ -2,20 +2,24 @@
 
 Probe suite for key-value overwrite in fixed-state sequence models. Each sequence writes K keys, overwrites some fraction `p_conflict` of them, then queries all keys. Models must output the latest value; we report exact match and the fraction of overwritten-key answers that return an older value.
 
-Baselines are a GRU, two outer-product linear attention variants (no gate / learned scalar gate), and a causal Transformer. Full config: K=8, V=8, p_conflict=0.5, d=32, 3 seeds, 200 Adam steps on 2048 samples (`configs/full.yaml`).
+Baselines are a GRU, two outer-product linear attention variants (no gate / learned scalar gate, both with causal local mixing blocks), and a causal Transformer. Full config: K=8, V=8, p_conflict=0.5, d=32, 2 layers, 3 seeds, 200 Adam steps on 2048 samples (`configs/full.yaml`).
 
 Results (3 seeds, chance 0.125):
 
 | model | params | exact match | stale read |
 |---|---:|---:|---:|
-| GRU | 7,368 | 0.279 +/- 0.005 | 0.216 +/- 0.013 |
-| Linear attention | 4,168 | 0.284 +/- 0.005 | 0.254 +/- 0.019 |
-| Linear attention + gate | 4,201 | 0.288 +/- 0.008 | 0.232 +/- 0.006 |
+| GRU | 13,704 | 0.280 +/- 0.006 | 0.216 +/- 0.014 |
+| Linear attention | 12,680 | 0.817 +/- 0.005 | 0.442 +/- 0.013 |
+| Linear attention + gate | 12,713 | 0.974 +/- 0.002 | 0.047 +/- 0.004 |
 | Causal Transformer | 34,568 | 0.997 +/- 0.002 | 0.006 +/- 0.003 |
+
+Overwrite-rate sweep (1 seed, 200 steps): with local mixing, ungated linear attention reaches 1.000 exact match at `p_conflict=0` and falls to 0.919 / 0.814 at `p_conflict=0.25 / 0.5` (stale reads 0.335 / 0.448); the gated variant stays at 0.990 / 0.973, and the Transformer stays at 0.999+.
 
 ![main metrics](results/main_metrics.png)
 
-Scaling runs (1 seed, 100 steps) are in `results/scaling_summary.csv` and `results/scaling_d.png` / `scaling_k.png`; raw values in `results/main_results.csv`.
+![conflict sweep](results/conflict_sweep.png)
+
+Scaling runs (1 seed, 100 steps) are in `results/scaling_summary.csv` and `results/scaling_d.png` / `scaling_k.png`; raw values in `results/main_results.csv`, `results/conflict_results.csv`.
 
 ## Run
 
@@ -24,6 +28,6 @@ pip install -e .
 python -m controlled_memory_probes.cli --config configs/smoke.yaml --output results_smoke
 ```
 
-`smoke.yaml` runs on CPU in a few seconds and is also covered by `pytest`. Full run takes about 2 minutes on CPU with `--config configs/full.yaml --output results`.
+`smoke.yaml` runs on CPU in a few seconds and is also covered by `pytest`. Full run takes about 4 minutes on CPU with `--config configs/full.yaml --output results` (main + d/K scaling + overwrite-rate sweep).
 
-Small synthetic task, short training schedule, and only three seeds for the main table; the 100-step scaling runs leave the Transformer under-trained at d=32. Numbers only describe these baselines under this protocol.
+Small synthetic task, short training schedule, three seeds for the main table and one seed for each sweep; numbers only describe these baselines under this protocol.

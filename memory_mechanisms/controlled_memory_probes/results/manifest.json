@@ -1,9 +1,9 @@
-﻿{
+{
   "study": "controlled_memory_probes",
   "config": "full.yaml",
   "command": "python -m controlled_memory_probes.cli --config configs/full.yaml",
-  "date_utc": "2026-12-17T06:18:11Z",
-  "git_commit": "39ce444",
+  "date_utc": "2026-12-17T08:08:06Z",
+  "git_commit": "1895f34",
   "python": "3.14.6",
   "platform": "Windows-11-10.0.26300-SP0",
   "torch": "2.13.0+cu126",
@@ -30,6 +30,18 @@
       4,
       8,
       16
+    ]
+  },
+  "conflict": {
+    "enabled": true,
+    "seeds": [
+      0
+    ],
+    "steps": 200,
+    "values": [
+      0.0,
+      0.25,
+      0.5
     ]
   }
 }
