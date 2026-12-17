@@ -2,18 +2,18 @@
 
 Synthetic key-value overwrite probes for fixed-state sequence models.
 
-## Research Question
+## Question
 
 After a stream of key-value writes followed by overwrites, can a fixed-state model read out the latest value, and how often does it return an earlier (stale) value? The probe compares a GRU, two linear-attention variants, and a causal Transformer under one protocol.
 
-## Setup & Method
+## Method
 
-- **Task**: vocabulary of K key tokens, K query tokens, V value tokens. Each sample writes every key once (random values), appends `round(p_conflict * K)` overwrite writes, then queries all K keys. Prediction at each query token is one of V values (K=8, p=0.5 → sequence length 32).
+- **Task**: K key tokens, K query tokens, V value tokens. Each sample writes every key once (random values), appends `round(p_conflict * K)` overwrite writes, then queries all K keys (K=8, p=0.5 → sequence length 32).
 - **Metrics**: Latest-Value Exact Match over all queries; Stale-Read Error over overwritten-key queries (prediction equals an earlier value, not the latest).
-- **Baselines**: GRU; linear attention with outer-product state `S_t = S_{t-1} + k_t v_t^T` (ungated) and with a learned scalar forget gate; causal Transformer with full attention as upper bound.
+- **Baselines**: GRU; linear attention `S_t = S_{t-1} + k_t v_t^T` (ungated) and with a learned scalar forget gate; causal Transformer as full-attention upper bound.
 - **Protocol** (`configs/full.yaml`): K=8, V=8, p=0.5, d=32, Transformer 2 layers / 2 heads, Adam lr 0.005, 200 steps, batch 64, 3 seeds, CPU.
 
-## Key Results
+## Results
 
 Main run (mean over 3 seeds; chance exact match = `1/8 = 0.125`):
 
@@ -26,9 +26,7 @@ Main run (mean over 3 seeds; chance exact match = `1/8 = 0.125`):
 
 ![Main metrics](results/main_metrics.png)
 
-Scaling sweeps: d ∈ {16, 32, 64} at K=8 and K ∈ {4, 8, 16} at d=32 (1 seed, 100 steps) — [`results/scaling_summary.csv`](results/scaling_summary.csv) · [`scaling_d.png`](results/scaling_d.png) · [`scaling_k.png`](results/scaling_k.png).
-
-Tables: [`results/main_results.csv`](results/main_results.csv) · [`results/summary.json`](results/summary.json) · [`results/manifest.json`](results/manifest.json).
+Scaling sweeps: d ∈ {16, 32, 64} at K=8 and K ∈ {4, 8, 16} at d=32 (1 seed, 100 steps) — [`results/scaling_summary.csv`](results/scaling_summary.csv) · [`scaling_d.png`](results/scaling_d.png) · [`scaling_k.png`](results/scaling_k.png). Main tables: [`results/main_results.csv`](results/main_results.csv) · [`results/manifest.json`](results/manifest.json)
 
 ## Reproduce
 
@@ -42,17 +40,4 @@ Requires PyTorch. Smoke (K=6, d=16, tiny scaling sweep) runs in under ten second
 
 ## Limitations & Citation
 
-- Small synthetic probe (K ≤ 16, V=8, one overwrite rate), not a natural-language benchmark; no claim about real models.
-- Fixed short training budget and three seeds for main; scaling cells use one seed and 100 steps (the Transformer is under-trained at d=32 within that budget).
-- Linear-attention baselines are deliberately simple outer-product memories; stronger update rules (e.g., delta rule) are out of scope.
-
-```bibtex
-@misc{lu2026controlledmemoryprobes,
-  author = {Lu, Shiyuan},
-  title  = {Controlled Memory Probes: Key-Value Overwrite and Readout in Fixed-State Sequence Models},
-  year   = {2026},
-  howpublished = {\url{https://github.com/CaminoLSY/Locus}}
-}
-```
-
-Baseline references: Cho et al. (2014); Vaswani et al. (2017); Katharopoulos et al. (2020); Schlag et al. (2021).
+Small synthetic probe (K ≤ 16, V=8, one overwrite rate), not a natural-language benchmark; fixed short training budget; scaling cells use one seed and 100 steps; linear-attention baselines are deliberately simple outer-product memories. Baseline references: Cho et al. (2014); Vaswani et al. (2017); Katharopoulos et al. (2020); Schlag et al. (2021).
