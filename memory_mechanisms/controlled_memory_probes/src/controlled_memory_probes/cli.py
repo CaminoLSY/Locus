@@ -74,76 +74,210 @@ def _aggregate(frame: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     return grouped.fillna(0.0)
 
 
+NAVY = "#1B365D"
+TEAL = "#2A7B6F"
+AMBER = "#D49A2A"
+TERRA = "#C85A32"
+SLATE = "#7A869A"
+INK = "#0F172A"
+MUTED = "#64748B"
+SPINE = "#475569"
+GRID = "#E2E8F0"
+
+MODEL_STYLE = {
+    "transformer": ("Causal Transformer", NAVY, "-", "o", 2.2),
+    "linear_gated": ("Linear attn + gate", TEAL, "-", "s", 2.0),
+    "linear_ungated": ("Linear attn", AMBER, "--", "^", 1.9),
+    "gru": ("GRU", SLATE, "-.", "D", 1.8),
+}
+
+
+def _apply_style() -> None:
+    plt.rcParams.update({
+        "font.family": "sans-serif",
+        "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
+        "axes.edgecolor": SPINE,
+        "axes.linewidth": 0.85,
+        "xtick.color": SPINE,
+        "ytick.color": SPINE,
+        "xtick.direction": "out",
+        "ytick.direction": "out",
+        "xtick.major.size": 3.5,
+        "ytick.major.size": 3.5,
+        "xtick.major.width": 0.8,
+        "ytick.major.width": 0.8,
+        "text.color": INK,
+        "axes.labelcolor": INK,
+        "figure.facecolor": "#FFFFFF",
+        "axes.facecolor": "#FFFFFF",
+    })
+
+
+def _style_axis(ax: plt.Axes, grid_axis: str = "y") -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(True, axis=grid_axis, color=GRID, linewidth=0.7, zorder=0)
+    ax.set_axisbelow(True)
+
+
 def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Path) -> None:
-    models = list(main_summary["model"])
-    x = np.arange(len(models))
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-    axes[0].bar(x, main_summary["exact_match_mean"], yerr=main_summary["exact_match_std"], capsize=3, color="#4c72b0")
-    axes[0].set_xticks(x)
-    axes[0].set_xticklabels(models, rotation=15)
-    axes[0].set_ylabel("Latest-Value Exact Match")
-    axes[0].set_ylim(0, 1)
-    axes[0].set_title("Latest-value recall (mean ± sd over seeds)")
-    axes[0].grid(axis="y", alpha=0.3)
-    axes[1].bar(x, main_summary["stale_error_mean"], yerr=main_summary["stale_error_std"], capsize=3, color="#dd8452")
-    axes[1].set_xticks(x)
-    axes[1].set_xticklabels(models, rotation=15)
-    axes[1].set_ylabel("Stale-Read Error")
-    axes[1].set_title("Stale value readout on overwritten keys")
-    axes[1].grid(axis="y", alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(out_dir / "main_metrics.png", dpi=150, bbox_inches="tight")
+    _apply_style()
+    ordered = main_summary.sort_values("exact_match_mean", ascending=True).reset_index(drop=True)
+    y = np.arange(len(ordered))
+    labels = [MODEL_STYLE.get(m, (m, NAVY, "-", "o", 1.8))[0] for m in ordered["model"]]
+    bar_colors = [MODEL_STYLE.get(m, (m, NAVY, "-", "o", 1.8))[1] for m in ordered["model"]]
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.4, 3.8), sharey=True, facecolor="#FFFFFF")
+    for ax in axes:
+        _style_axis(ax, grid_axis="x")
+
+    axes[0].axvline(0.125, color=SLATE, linestyle="--", linewidth=0.95, zorder=1)
+    axes[0].text(0.145, len(ordered) - 0.52, "chance (0.125)", fontsize=8.2, color=MUTED)
+    axes[0].barh(
+        y, ordered["exact_match_mean"], xerr=ordered["exact_match_std"],
+        height=0.54, color=bar_colors, alpha=0.90,
+        error_kw={"ecolor": INK, "elinewidth": 1.1, "capsize": 3}, zorder=3,
+    )
+    for yi, mean_v, std_v in zip(y, ordered["exact_match_mean"], ordered["exact_match_std"]):
+        x_pos = min(float(mean_v) + float(std_v) + 0.02, 1.01)
+        axes[0].text(x_pos, yi, f"{mean_v:.3f}", va="center", ha="left", fontsize=8.8, color=INK, fontweight="bold")
+    axes[0].set_yticks(y)
+    axes[0].set_yticklabels(labels, fontsize=9.5)
+    axes[0].set_xlim(0.0, 1.14)
+    axes[0].set_xlabel("Latest-Value Exact Match (higher is better)", fontsize=9.5, labelpad=6)
+    axes[0].set_title("Recall on queried keys", loc="left", fontsize=10.5, fontweight="bold", pad=8)
+
+    stale_colors = [TERRA if m == "linear_ungated" else (AMBER if m == "gru" else (TEAL if m == "linear_gated" else NAVY)) for m in ordered["model"]]
+    axes[1].barh(
+        y, ordered["stale_error_mean"], xerr=ordered["stale_error_std"],
+        height=0.54, color=stale_colors, alpha=0.90,
+        error_kw={"ecolor": INK, "elinewidth": 1.1, "capsize": 3}, zorder=3,
+    )
+    max_stale = max(float((ordered["stale_error_mean"] + ordered["stale_error_std"]).max()), 0.1)
+    for yi, mean_v, std_v in zip(y, ordered["stale_error_mean"], ordered["stale_error_std"]):
+        axes[1].text(float(mean_v) + float(std_v) + max_stale * 0.025, yi, f"{mean_v:.3f}", va="center", ha="left", fontsize=8.8, color=INK)
+    axes[1].set_xlim(0.0, max_stale * 1.22)
+    axes[1].set_xlabel("Stale-Read Error on overwritten keys (lower is better)", fontsize=9.5, labelpad=6)
+    axes[1].set_title("Stale-value error rate", loc="left", fontsize=10.5, fontweight="bold", pad=8)
+
+    n_seeds = int(ordered["n_seeds"].max()) if not ordered.empty else 3
+    fig.suptitle(
+        "Key-value overwrite probes in fixed-state baselines",
+        x=0.015, ha="left", y=1.03, fontsize=11.5, fontweight="bold", color=INK,
+    )
+    fig.text(
+        0.015, 0.96,
+        f"Ordered by latest-value exact match · mean +/- SD ({n_seeds} seeds)",
+        ha="left", fontsize=9, color=MUTED,
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.savefig(out_dir / "main_metrics.png", dpi=240, bbox_inches="tight", facecolor="#FFFFFF", pad_inches=0.14)
     plt.close(fig)
 
     if scaling.empty:
         return
-    for axis_name, xlabel, filename in [("d", "state dimension d", "scaling_d.png"), ("n_keys", "number of keys K", "scaling_k.png")]:
+    for axis_name, xlabel, filename in [
+        ("d", "State dimension d", "scaling_d.png"),
+        ("n_keys", "Number of keys K", "scaling_k.png"),
+    ]:
         subset = scaling[scaling["sweep"] == axis_name]
         if subset.empty:
             continue
         grouped = subset.groupby(["model", "axis_value"], as_index=False).agg(
             mean=("exact_match", "mean"), std=("exact_match", "std")
-        )
-        fig, ax = plt.subplots(figsize=(7, 4))
-        for model_name, group in grouped.groupby("model"):
-            group = group.sort_values("axis_value")
-            ax.plot(group["axis_value"], group["mean"], marker="o", label=model_name)
-            ax.fill_between(group["axis_value"], group["mean"] - group["std"], group["mean"] + group["std"], alpha=0.15)
-        ax.set_xlabel(xlabel)
-        ax.set_ylabel("Latest-Value Exact Match")
-        ax.set_ylim(0, 1)
-        ax.set_title(f"Scaling with {xlabel}")
-        ax.legend()
-        ax.grid(alpha=0.3)
+        ).fillna(0.0)
+        fig, ax = plt.subplots(figsize=(7.4, 4.0), facecolor="#FFFFFF")
+        _style_axis(ax, grid_axis="y")
+        for model_name in ("transformer", "linear_gated", "linear_ungated", "gru"):
+            group = grouped[grouped["model"] == model_name].sort_values("axis_value")
+            if group.empty:
+                continue
+            label, color, ls, marker, lw = MODEL_STYLE.get(model_name, (model_name, NAVY, "-", "o", 1.8))
+            ax.plot(
+                group["axis_value"], group["mean"],
+                label=label, color=color, linestyle=ls, linewidth=lw,
+                marker=marker, markersize=5.5, markeredgecolor="#FFFFFF", markeredgewidth=0.7, zorder=3,
+            )
+            if (group["std"] > 0).any():
+                ax.fill_between(
+                    group["axis_value"], group["mean"] - group["std"], group["mean"] + group["std"],
+                    color=color, alpha=0.12, zorder=2,
+                )
+        ax.set_xticks(sorted(grouped["axis_value"].unique()))
+        ax.set_xlabel(xlabel, fontsize=9.5, labelpad=6)
+        ax.set_ylabel("Latest-Value Exact Match", fontsize=9.5, labelpad=6)
+        ax.set_ylim(0.0, 1.05)
+        ax.set_title(f"Recall scaling with {xlabel.lower()} (1 seed, 100 steps)", loc="left", fontsize=11, fontweight="bold", pad=22)
+        ax.legend(loc="upper left", bbox_to_anchor=(0.0, 1.09), ncol=4, frameon=False, fontsize=8.5, columnspacing=1.0)
         fig.tight_layout()
-        fig.savefig(out_dir / filename, dpi=150, bbox_inches="tight")
+        fig.savefig(out_dir / filename, dpi=240, bbox_inches="tight", facecolor="#FFFFFF", pad_inches=0.14)
         plt.close(fig)
 
 
 def _save_conflict_figure(conflict: pd.DataFrame, out_dir: Path) -> None:
     if conflict.empty:
         return
+    _apply_style()
     grouped = conflict.groupby(["model", "p_conflict"], as_index=False).agg(
         exact=("exact_match", "mean"),
         stale=("stale_error", "mean"),
     )
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-    for model_name, group in grouped.groupby("model"):
-        group = group.sort_values("p_conflict")
-        axes[0].plot(group["p_conflict"], group["exact"], marker="o", label=model_name)
-        axes[1].plot(group["p_conflict"], group["stale"], marker="o", label=model_name)
-    axes[0].set_xlabel("p_conflict")
-    axes[0].set_ylabel("Latest-Value Exact Match")
-    axes[0].set_ylim(0, 1.02)
-    axes[0].set_title("Recall vs overwrite rate")
-    axes[1].set_xlabel("p_conflict")
-    axes[1].set_ylabel("Stale-Read Error")
-    axes[1].set_title("Stale reads vs overwrite rate")
+    fig, axes = plt.subplots(1, 2, figsize=(10.4, 3.9), facecolor="#FFFFFF")
     for ax in axes:
-        ax.legend(fontsize=8)
-        ax.grid(alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(out_dir / "conflict_sweep.png", dpi=150, bbox_inches="tight")
+        _style_axis(ax, grid_axis="y")
+
+    p_ticks = sorted(grouped["p_conflict"].unique())
+    for model_name in ("transformer", "linear_gated", "linear_ungated", "gru"):
+        group = grouped[grouped["model"] == model_name].sort_values("p_conflict")
+        if group.empty:
+            continue
+        label, color, ls, marker, lw = MODEL_STYLE.get(model_name, (model_name, NAVY, "-", "o", 1.8))
+        axes[0].plot(
+            group["p_conflict"], group["exact"],
+            label=label, color=color, linestyle=ls, linewidth=lw,
+            marker=marker, markersize=5.5, markeredgecolor="#FFFFFF", markeredgewidth=0.7, zorder=3,
+        )
+        axes[1].plot(
+            group["p_conflict"], group["stale"],
+            label=label, color=color, linestyle=ls, linewidth=lw,
+            marker=marker, markersize=5.5, markeredgecolor="#FFFFFF", markeredgewidth=0.7, zorder=3,
+        )
+
+    ungated = grouped[grouped["model"] == "linear_ungated"].sort_values("p_conflict")
+    if len(ungated) >= 2 and float(ungated.iloc[-1]["p_conflict"]) >= 0.45:
+        ex0 = float(ungated.iloc[0]["exact"])
+        ex_last = float(ungated.iloc[-1]["exact"])
+        if ex0 - ex_last > 0.08:
+            axes[0].annotate(
+                f"{ex0:.2f} -> {ex_last:.2f}\nwithout gate",
+                xy=(float(ungated.iloc[-1]["p_conflict"]), ex_last),
+                xytext=(float(ungated.iloc[-1]["p_conflict"]) - 0.16, max(0.45, ex_last - 0.22)),
+                fontsize=8.5, color="#92620A", fontweight="medium",
+                arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.0, "shrinkA": 2, "shrinkB": 5},
+                zorder=4,
+            )
+
+    axes[0].set_xlabel("Overwrite rate (p_conflict)", fontsize=9.5, labelpad=6)
+    axes[0].set_ylabel("Latest-Value Exact Match", fontsize=9.5, labelpad=6)
+    axes[0].set_ylim(0.0, 1.05)
+    axes[0].set_title("Recall under key overwrites", loc="left", fontsize=10.5, fontweight="bold", pad=8)
+
+    axes[1].set_xlabel("Overwrite rate (p_conflict)", fontsize=9.5, labelpad=6)
+    axes[1].set_ylabel("Stale-Read Error", fontsize=9.5, labelpad=6)
+    axes[1].set_ylim(-0.02, max(0.50, float(grouped["stale"].max()) * 1.12))
+    axes[1].set_title("Stale-value error growth", loc="left", fontsize=10.5, fontweight="bold", pad=8)
+
+    for ax in axes:
+        ax.set_xticks(p_ticks)
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.965), ncol=4, frameon=False, fontsize=9, columnspacing=1.2)
+    fig.suptitle(
+        "Effect of overwrite rate on fixed-state memory (1 seed, 200 steps)",
+        x=0.015, ha="left", y=1.03, fontsize=11.5, fontweight="bold", color=INK,
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.89))
+    fig.savefig(out_dir / "conflict_sweep.png", dpi=240, bbox_inches="tight", facecolor="#FFFFFF", pad_inches=0.14)
     plt.close(fig)
 
 

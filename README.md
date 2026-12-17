@@ -1,12 +1,13 @@
 # Locus
 
-Memory and inference experiments for language models.
+Controlled memory and inference diagnostics for sequence models and pretrained transformers.
 
-- [controlled_memory_probes](memory_mechanisms/controlled_memory_probes/) - key-value overwrite probes for GRU, linear attention, and Transformer baselines.
-- [logit_lens_and_attention_diagnostics](inference_interventions/logit_lens_and_attention_diagnostics/) - logit-lens and attention-output diagnostics on Qwen2.5-0.5B-Instruct.
+| Study | Setting | Key Finding |
+|---|---|---|
+| [controlled_memory_probes](memory_mechanisms/controlled_memory_probes/) | Key-value overwrite probes (`K=8`, `d=32`, 3 seeds) | Gated linear attention cuts stale reads from `0.442` to `0.047` and lifts recall from `0.817` to `0.974` |
+| [logit_lens_and_attention_diagnostics](inference_interventions/logit_lens_and_attention_diagnostics/) | Qwen2.5-0.5B-Instruct conflict prompts (`n=16`) | Layer-18 steering restores conflict accuracy from `0.375` to `0.875` at `alpha=0.1` (`KL=0.025`) |
 
-![logit-lens intervention](inference_interventions/logit_lens_and_attention_diagnostics/results/intervention.png)
-
-On Qwen2.5-0.5B-Instruct, four-update conflict prompts drop final accuracy from 1.00 (single fact) to 0.375; attention-output steering restores it to 0.875 at alpha=0.1 with KL 0.025.
+![Attention-output steering on Qwen2.5-0.5B-Instruct](inference_interventions/logit_lens_and_attention_diagnostics/results/intervention.png)
+*Figure: Attention-output steering recovers conflict accuracy (`0.375 -> 0.875` at `alpha = 0.10`) before inducing neutral distribution drift.*
 
 MIT License.

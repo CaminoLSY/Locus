@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 255" role="img" aria-label="Diagnostic and steering probe schematic on Qwen2.5-0.5B-Instruct">
+  <rect width="880" height="255" rx="8" fill="#FFFFFF"/>
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1B365D"/>
+    </marker>
+    <marker id="arrow-terra" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C85A32"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2A7B6F"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="24" y="28" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Conflict diagnostic and layer-18 steering pipeline</text>
+  <text x="24" y="45" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#64748B">Frozen Qwen2.5-0.5B-Instruct (24 layers) evaluated on 4-update box color prompts (n = 16) vs. single-fact control (n = 16)</text>
+
+  <!-- Stage 1: Input prompt -->
+  <rect x="24" y="76" width="188" height="114" rx="6" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/>
+  <text x="36" y="98" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F172A">1. Conflict Prompt</text>
+  <text x="36" y="117" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" fill="#475569">4 sequential box updates:</text>
+  <rect x="36" y="126" width="48" height="20" rx="3" fill="#FDECE6" stroke="#C85A32" stroke-width="0.9"/>
+  <text x="60" y="140" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#C85A32">stale c1..3</text>
+  <text x="90" y="140" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#64748B">&#8594;</text>
+  <rect x="104" y="126" width="46" height="20" rx="3" fill="#E8EEF6" stroke="#1B365D" stroke-width="0.9"/>
+  <text x="127" y="140" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="700" fill="#1B365D">latest c4</text>
+  <text x="36" y="166" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" fill="#0F172A">Query at final token &#8594;</text>
+  <text x="36" y="180" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#64748B">8 single-token color options</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="212" y1="133" x2="246" y2="133" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow-slate)"/>
+
+  <!-- Stage 2: Frozen Model -->
+  <rect x="252" y="70" width="186" height="126" rx="6" fill="#F1F5F9" stroke="#1B365D" stroke-width="1.4"/>
+  <text x="264" y="92" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#1B365D">2. Frozen Model Pass</text>
+  <text x="264" y="110" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" fill="#475569">Layers L0 &#8211; L17 (early/mid)</text>
+  <rect x="264" y="120" width="162" height="26" rx="4" fill="#FFFFFF" stroke="#2A7B6F" stroke-width="1.2"/>
+  <text x="345" y="137" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#2A7B6F">L18 Attention Hook (+&#945;&#183;&#916;W_U)</text>
+  <text x="264" y="163" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" fill="#475569">Layers L19 &#8211; L24 + LM Head</text>
+  <text x="264" y="182" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#64748B">Unsteered final acc: 0.375</text>
+
+  <!-- Connectors to 3 outputs -->
+  <path d="M 438 92 C 470 92, 466 83, 496 83" fill="none" stroke="#1B365D" stroke-width="1.3" marker-end="url(#arrow-navy)"/>
+  <line x1="438" y1="133" x2="496" y2="133" stroke="#C85A32" stroke-width="1.3" marker-end="url(#arrow-terra)"/>
+  <path d="M 438 174 C 470 174, 466 198, 496 198" fill="none" stroke="#2A7B6F" stroke-width="1.3" marker-end="url(#arrow-teal)"/>
+
+  <!-- Branch A: Logit Lens -->
+  <rect x="502" y="58" width="354" height="50" rx="5" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.1"/>
+  <text x="514" y="77" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="700" fill="#1B365D">A. Logit Lens (L0 &#8211; L24)</text>
+  <text x="514" y="96" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" fill="#0F172A">Conflict readout peaks at 0.56 (L21) then drops to 0.375</text>
+
+  <!-- Branch B: Attention Mass -->
+  <rect x="502" y="116" width="354" height="50" rx="5" fill="#FFFFFF" stroke="#C85A32" stroke-width="1.1"/>
+  <text x="514" y="135" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="700" fill="#C85A32">B. Attention Mass at Final Token</text>
+  <text x="514" y="154" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" fill="#0F172A">Stale-token attention exceeds latest-token mass from L12+</text>
+
+  <!-- Branch C: Steering Hook -->
+  <rect x="502" y="174" width="354" height="58" rx="5" fill="#F2FBF9" stroke="#2A7B6F" stroke-width="1.2"/>
+  <text x="514" y="193" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="700" fill="#2A7B6F">C. Attention-Output Steering (Layer 18)</text>
+  <text x="514" y="211" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" fill="#0F172A">Acc: 0.375 &#8594; 0.875 (&#945; = 0.10, KL = 0.025) &#8594; 1.00 (&#945; = 0.25)</text>
+  <text x="514" y="225" font-family="DejaVu Sans, Arial, sans-serif" font-size="9.5" fill="#64748B">Neutral next-token KL climbs to 0.89 at &#945; = 0.50 and 4.97 at &#945; = 1.00</text>
+</svg>
