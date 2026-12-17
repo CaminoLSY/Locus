@@ -132,7 +132,7 @@ def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Pa
         _style_axis(ax, grid_axis="x")
 
     axes[0].axvline(0.125, color=SLATE, linestyle="--", linewidth=0.95, zorder=1)
-    axes[0].text(0.145, len(ordered) - 0.52, "chance (0.125)", fontsize=8.2, color=MUTED)
+    axes[0].text(0.145, -0.50, "chance (0.125)", fontsize=8.2, color=MUTED)
     axes[0].barh(
         y, ordered["exact_match_mean"], xerr=ordered["exact_match_std"],
         height=0.54, color=bar_colors, alpha=0.90,
@@ -143,6 +143,7 @@ def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Pa
         axes[0].text(x_pos, yi, f"{mean_v:.3f}", va="center", ha="left", fontsize=8.8, color=INK, fontweight="bold")
     axes[0].set_yticks(y)
     axes[0].set_yticklabels(labels, fontsize=9.5)
+    axes[0].set_ylim(-0.65, len(ordered) - 0.35)
     axes[0].set_xlim(0.0, 1.14)
     axes[0].set_xlabel("Latest-Value Exact Match (higher is better)", fontsize=9.5, labelpad=6)
     axes[0].set_title("Recall on queried keys", loc="left", fontsize=10.5, fontweight="bold", pad=8)
@@ -176,9 +177,9 @@ def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Pa
 
     if scaling.empty:
         return
-    for axis_name, xlabel, filename in [
-        ("d", "State dimension d", "scaling_d.png"),
-        ("n_keys", "Number of keys K", "scaling_k.png"),
+    for axis_name, xlabel, title_sub, filename in [
+        ("d", "State dimension d", "state dimension d", "scaling_d.png"),
+        ("n_keys", "Number of keys K", "number of keys K", "scaling_k.png"),
     ]:
         subset = scaling[scaling["sweep"] == axis_name]
         if subset.empty:
@@ -207,7 +208,7 @@ def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Pa
         ax.set_xlabel(xlabel, fontsize=9.5, labelpad=6)
         ax.set_ylabel("Latest-Value Exact Match", fontsize=9.5, labelpad=6)
         ax.set_ylim(0.0, 1.05)
-        ax.set_title(f"Recall scaling with {xlabel.lower()} (1 seed, 100 steps)", loc="left", fontsize=11, fontweight="bold", pad=22)
+        ax.set_title(f"Recall scaling with {title_sub} (1 seed, 100 steps)", loc="left", fontsize=11, fontweight="bold", pad=22)
         ax.legend(loc="upper left", bbox_to_anchor=(0.0, 1.09), ncol=4, frameon=False, fontsize=8.5, columnspacing=1.0)
         fig.tight_layout()
         fig.savefig(out_dir / filename, dpi=240, bbox_inches="tight", facecolor="#FFFFFF", pad_inches=0.14)

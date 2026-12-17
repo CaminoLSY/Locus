@@ -79,11 +79,11 @@ def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
     max_layer = int(lens_df["layer"].max()) if not lens_df.empty else 24
     late_start = min(int(round(0.75 * max_layer)), max_layer)
     ax.axvspan(late_start, max_layer, color=BAND, zorder=0)
-    ax.axhline(0.125, color=SLATE if "SLATE" in globals() else "#7A869A", linestyle="--", linewidth=0.9, zorder=1)
-    ax.text(0.4, 0.145, "chance (0.125)", fontsize=8.5, color=MUTED)
+    ax.axhline(0.125, color="#7A869A", linestyle="--", linewidth=0.9, zorder=1)
+    ax.text(max_layer - 0.2, 0.04, "chance (0.125)", ha="right", fontsize=8.5, color=MUTED)
     if max_layer >= 6:
         ax.axvline(late_start, color=SPINE, linestyle=":", linewidth=1.0, zorder=1)
-        ax.text(late_start + 0.35, 0.94, f"L{late_start} steer hook", fontsize=8.5, color=SPINE)
+        ax.text(late_start - 0.35, 0.94, f"L{late_start} steer hook", ha="right", fontsize=8.5, color=SPINE)
 
     cond_styles = {
         "single": ("Single fact (1 update)", TEAL, "-", "s"),
@@ -106,8 +106,8 @@ def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
         if float(peak_row["accuracy"]) > float(last_row["accuracy"]) + 0.05 and int(peak_row["layer"]) < max_layer:
             ax.annotate(
                 f"peak {peak_row['accuracy']:.2f} (L{int(peak_row['layer'])})\n-> drops {last_row['accuracy']:.2f}",
-                xy=(peak_row["layer"], peak_row["accuracy"]),
-                xytext=(max(0.5, float(peak_row["layer"]) - 7.5), min(0.84, float(peak_row["accuracy"]) + 0.18)),
+                xy=(float(peak_row["layer"]) - 0.25, float(peak_row["accuracy"])),
+                xytext=(max(0.8, float(peak_row["layer"]) - 10.5), float(peak_row["accuracy"]) - 0.14),
                 fontsize=8.5, color=NAVY, fontweight="medium",
                 arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 0.9, "shrinkA": 2, "shrinkB": 4},
                 zorder=4,
@@ -147,7 +147,15 @@ def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
             color=TERRA, alpha=0.13, interpolate=True, zorder=2,
         )
         ymax = float(attention_df[["single_latest_mass", "conflict_stale_mass", "conflict_latest_mass"]].to_numpy().max())
-        ax.text(mid_layer + 0.3, ymax * 0.94 if ymax > 0 else 0.05, "stale attention exceeds latest", fontsize=8.5, color=TERRA)
+        if ymax > 0.02:
+            ax.annotate(
+                "stale attention\nexceeds latest",
+                xy=(mid_layer + 2.5, ymax * 0.55),
+                xytext=(max(1.0, mid_layer - 6.5), ymax * 0.62),
+                fontsize=8.5, color=TERRA, fontweight="medium",
+                arrowprops={"arrowstyle": "->", "color": TERRA, "lw": 0.9, "shrinkA": 2, "shrinkB": 4},
+                zorder=4,
+            )
     ax.set_xlabel("Transformer layer", fontsize=9.5, labelpad=6)
     ax.set_ylabel("Mean attention mass from final token", fontsize=9.5, labelpad=6)
     ax.set_xlim(-0.5, max_layer + 0.6)
