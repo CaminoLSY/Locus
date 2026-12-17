@@ -3,7 +3,7 @@
   "config": "full.yaml",
   "command": "python -m controlled_memory_probes.cli --config configs/full.yaml",
   "date_utc": "2026-12-17T06:18:11Z",
-  "git_commit": "2ff9c72",
+  "git_commit": "39ce444",
   "python": "3.14.6",
   "platform": "Windows-11-10.0.26300-SP0",
   "torch": "2.13.0+cu126",
