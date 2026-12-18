@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="366" viewBox="0 0 1100 366" role="img" aria-label="Locus study map">
+  <rect width="1100" height="366" fill="#FFFFFF"/>
+  <text x="36" y="40" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="#64748B">STUDY MAP</text>
+  <text x="1064" y="40" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#64748B">Locus · 2 studies</text>
+  <rect x="36" y="62" width="504" height="270" rx="14" fill="#FAFBFD" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="36" y="62" width="504" height="6" rx="3" fill="#1B365D"/>
+  <text x="62" y="102" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#1B365D">01 · MEMORY MECHANISMS</text>
+  <text x="62" y="139" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.4" fill="#0F172A">Controlled memory probes</text>
+  <text x="62" y="166" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" fill="#64748B">Fixed-state baselines · K = 8, d = 32, 2 layers · 3 seeds</text>
+  <line x1="62" y1="184" x2="514" y2="184" stroke="#E2E8F0" stroke-width="1.2"/>
+  <circle cx="67" cy="209" r="3.2" fill="#1B365D"/>
+  <text x="80" y="214" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" fill="#0F172A">Gated linear attention: recall 0.974, stale read 0.047</text>
+  <circle cx="67" cy="240" r="3.2" fill="#1B365D"/>
+  <text x="80" y="245" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" fill="#0F172A">Without gate: recall 0.817, stale read 0.442</text>
+  <circle cx="67" cy="271" r="3.2" fill="#1B365D"/>
+  <text x="80" y="276" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" fill="#0F172A">5-rate overwrite sweep (3 seeds): 0.999 → 0.817</text>
+  <text x="62" y="309" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12" fill="#64748B">memory_mechanisms/controlled_memory_probes</text>
+  <rect x="560" y="62" width="504" height="270" rx="14" fill="#FAFBFD" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="560" y="62" width="504" height="6" rx="3" fill="#2A7B6F"/>
+  <text x="586" y="102" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#2A7B6F">02 · INFERENCE INTERVENTIONS</text>
+  <text x="586" y="139" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.4" fill="#0F172A">Logit-lens &amp; attention diagnostics</text>
+  <text x="586" y="166" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" fill="#64748B">Qwen2.5-0.5B-Instruct · 32 conflict / 32 single prompts</text>
+  <line x1="586" y1="184" x2="1038" y2="184" stroke="#E2E8F0" stroke-width="1.2"/>
+  <circle cx="591" cy="209" r="3.2" fill="#2A7B6F"/>
+  <text x="604" y="214" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" fill="#0F172A">Single-fact accuracy 1.000; conflict accuracy 0.531</text>
+  <circle cx="591" cy="240" r="3.2" fill="#2A7B6F"/>
+  <text x="604" y="245" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" fill="#0F172A">L18 steering: 0.531 → 0.906 at α = 0.10 (KL 0.024)</text>
+  <circle cx="591" cy="271" r="3.2" fill="#2A7B6F"/>
+  <text x="604" y="276" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" fill="#0F172A">Stale attention exceeds latest in all 24 layers</text>
+  <text x="586" y="309" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="12" fill="#64748B">inference_interventions/logit_lens_and_attention_diagnostics</text>
+</svg>
