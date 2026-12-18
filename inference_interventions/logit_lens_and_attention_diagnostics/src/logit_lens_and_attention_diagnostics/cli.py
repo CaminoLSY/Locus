@@ -13,6 +13,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 from .config import load_config
@@ -70,7 +71,8 @@ def _style_axis(ax: plt.Axes, grid_axis: str = "y") -> None:
 
 
 def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
-                  intervention_df: pd.DataFrame, out_dir: Path) -> None:
+                  intervention_df: pd.DataFrame, out_dir: Path,
+                  *, n_prompts: int = 16, n_neutral: int = 4) -> None:
     _apply_style()
 
     # 1. Logit-lens accuracy by layer
@@ -99,6 +101,11 @@ def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
             label=label, color=color, linestyle=ls, linewidth=2.0,
             marker=marker, markersize=4.2, markeredgecolor="#FFFFFF", markeredgewidth=0.6, zorder=3,
         )
+        if {"accuracy_lo", "accuracy_hi"} <= set(group.columns):
+            ax.fill_between(
+                group["layer"], group["accuracy_lo"], group["accuracy_hi"],
+                color=color, alpha=0.13, linewidth=0, zorder=2,
+            )
     conflict_grp = lens_df[lens_df["condition"] == "conflict"].sort_values("layer")
     if not conflict_grp.empty:
         peak_row = conflict_grp.loc[conflict_grp["accuracy"].idxmax()]
@@ -127,16 +134,23 @@ def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
     _style_axis(ax, grid_axis="y")
     attention_df = attention_df.sort_values("layer")
     att_series = [
-        ("single_latest_mass", "Single: latest value", TEAL, "--", "s"),
-        ("conflict_stale_mass", "Conflict: stale values", TERRA, "-", "D"),
-        ("conflict_latest_mass", "Conflict: latest value", NAVY, "-", "o"),
+        ("single_latest_mass", "single_latest_se", "Single: latest value", TEAL, "--", "s"),
+        ("conflict_stale_mass", "conflict_stale_se", "Conflict: stale values", TERRA, "-", "D"),
+        ("conflict_latest_mass", "conflict_latest_se", "Conflict: latest value", NAVY, "-", "o"),
     ]
-    for col, label, color, ls, marker in att_series:
+    for col, se_col, label, color, ls, marker in att_series:
         ax.plot(
             attention_df["layer"], attention_df[col],
             label=label, color=color, linestyle=ls, linewidth=1.9,
             marker=marker, markersize=3.8, markeredgecolor="#FFFFFF", markeredgewidth=0.5, zorder=3,
         )
+        if se_col in attention_df.columns:
+            band = 1.96 * attention_df[se_col].to_numpy(dtype=float)
+            values = attention_df[col].to_numpy(dtype=float)
+            ax.fill_between(
+                attention_df["layer"], np.maximum(0.0, values - band), values + band,
+                color=color, alpha=0.10, linewidth=0, zorder=2,
+            )
     mid_layer = max_layer // 2
     mask = attention_df["layer"] >= mid_layer
     if mask.any():
@@ -185,6 +199,11 @@ def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
         alphas, accs, color=NAVY, linewidth=2.2,
         marker="o", markersize=6.0, markeredgecolor="#FFFFFF", markeredgewidth=0.9, zorder=3,
     )
+    if {"accuracy_lo", "accuracy_hi"} <= set(intervention_df.columns):
+        axes[0].fill_between(
+            alphas, intervention_df["accuracy_lo"], intervention_df["accuracy_hi"],
+            color=NAVY, alpha=0.13, linewidth=0, zorder=2,
+        )
     for a, y in zip(alphas, accs):
         if abs(a - 0.0) < 1e-6:
             axes[0].annotate(f"{y:.3f}", (a, y), xytext=(5, -13), textcoords="offset points", fontsize=8.3, color=INK)
@@ -203,7 +222,15 @@ def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
         alphas, kls, color=TERRA, linewidth=2.2,
         marker="s", markersize=5.5, markeredgecolor="#FFFFFF", markeredgewidth=0.9, zorder=3,
     )
-    max_kl = max(float(kls.max()) if len(kls) else 1.0, 0.2)
+    kl_upper = kls
+    if "kl_se" in intervention_df.columns:
+        kl_band = 1.96 * intervention_df["kl_se"].to_numpy(dtype=float)
+        kl_upper = kls + kl_band
+        axes[1].fill_between(
+            alphas, np.maximum(0.0, kls - kl_band), kl_upper,
+            color=TERRA, alpha=0.13, linewidth=0, zorder=2,
+        )
+    max_kl = max(float(kl_upper.max()) if len(kl_upper) else 1.0, 0.2)
     axes[1].text(0.175, max_kl * 0.86, "low-KL\nregime", ha="center", fontsize=8.2, color=SPINE)
     for a, y in zip(alphas, kls):
         if abs(a - 0.0) < 1e-6:
@@ -230,7 +257,7 @@ def _save_figures(lens_df: pd.DataFrame, attention_df: pd.DataFrame,
     fig.suptitle(suptitle_text, x=0.015, ha="left", y=1.03, fontsize=11.5, fontweight="bold", color=INK)
     fig.text(
         0.015, 0.965,
-        "Conflict prompts (n = 16, 4 updates) vs. mean neutral KL divergence (n = 4)"
+        f"Conflict prompts (n = {n_prompts}, 4 updates) vs. mean neutral KL divergence (n = {n_neutral})"
         if max_layer >= 12
         else "Steering restores conflict recall before inducing neutral KL drift",
         ha="left", fontsize=9, color=MUTED,
@@ -266,7 +293,9 @@ def run(config: dict, output_dir: str | None = None, config_path: str | None = N
         all_per_record.extend(per_record)
         attention_rows.extend(att_rows)
 
-    lens_df = pd.DataFrame(lens_frames)[["condition", "layer", "accuracy", "target_prob"]]
+    lens_df = pd.DataFrame(lens_frames)[
+        ["condition", "layer", "accuracy", "accuracy_lo", "accuracy_hi", "target_prob"]
+    ]
     lens_df.to_csv(out_dir / "logit_lens_by_layer.csv", index=False)
     final_df = pd.DataFrame(all_per_record)
     final_summary = (
@@ -289,7 +318,10 @@ def run(config: dict, output_dir: str | None = None, config_path: str | None = N
     intervention_df.to_csv(out_dir / "intervention_curve.csv", index=False)
 
     if config.get("save_figures", True):
-        _save_figures(lens_df, attention_df, intervention_df, out_dir)
+        _save_figures(
+            lens_df, attention_df, intervention_df, out_dir,
+            n_prompts=n_prompts, n_neutral=len(neutral_prompts),
+        )
 
     import torch
     import transformers

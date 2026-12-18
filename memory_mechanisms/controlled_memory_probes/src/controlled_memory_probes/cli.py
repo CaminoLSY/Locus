@@ -120,7 +120,8 @@ def _style_axis(ax: plt.Axes, grid_axis: str = "y") -> None:
     ax.set_axisbelow(True)
 
 
-def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Path) -> None:
+def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Path,
+                  scaling_steps: int = 100) -> None:
     _apply_style()
     ordered = main_summary.sort_values("exact_match_mean", ascending=True).reset_index(drop=True)
     y = np.arange(len(ordered))
@@ -187,6 +188,7 @@ def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Pa
         grouped = subset.groupby(["model", "axis_value"], as_index=False).agg(
             mean=("exact_match", "mean"), std=("exact_match", "std")
         ).fillna(0.0)
+        n_seeds_axis = int(subset["seed"].nunique()) if "seed" in subset else 1
         fig, ax = plt.subplots(figsize=(7.4, 4.0), facecolor="#FFFFFF")
         _style_axis(ax, grid_axis="y")
         for model_name in ("transformer", "linear_gated", "linear_ungated", "gru"):
@@ -208,21 +210,24 @@ def _save_figures(main_summary: pd.DataFrame, scaling: pd.DataFrame, out_dir: Pa
         ax.set_xlabel(xlabel, fontsize=9.5, labelpad=6)
         ax.set_ylabel("Latest-Value Exact Match", fontsize=9.5, labelpad=6)
         ax.set_ylim(0.0, 1.05)
-        ax.set_title(f"Recall scaling with {title_sub} (1 seed, 100 steps)", loc="left", fontsize=11, fontweight="bold", pad=22)
+        ax.set_title(f"Recall scaling with {title_sub} ({n_seeds_axis} seeds, {scaling_steps} steps)", loc="left", fontsize=11, fontweight="bold", pad=22)
         ax.legend(loc="upper left", bbox_to_anchor=(0.0, 1.09), ncol=4, frameon=False, fontsize=8.5, columnspacing=1.0)
         fig.tight_layout()
         fig.savefig(out_dir / filename, dpi=240, bbox_inches="tight", facecolor="#FFFFFF", pad_inches=0.14)
         plt.close(fig)
 
 
-def _save_conflict_figure(conflict: pd.DataFrame, out_dir: Path) -> None:
+def _save_conflict_figure(conflict: pd.DataFrame, out_dir: Path, steps: int = 200) -> None:
     if conflict.empty:
         return
     _apply_style()
     grouped = conflict.groupby(["model", "p_conflict"], as_index=False).agg(
         exact=("exact_match", "mean"),
+        exact_std=("exact_match", "std"),
         stale=("stale_error", "mean"),
-    )
+        stale_std=("stale_error", "std"),
+    ).fillna(0.0)
+    n_seeds_conflict = int(conflict["seed"].nunique()) if "seed" in conflict else 1
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 3.9), facecolor="#FFFFFF")
     for ax in axes:
         _style_axis(ax, grid_axis="y")
@@ -243,6 +248,16 @@ def _save_conflict_figure(conflict: pd.DataFrame, out_dir: Path) -> None:
             label=label, color=color, linestyle=ls, linewidth=lw,
             marker=marker, markersize=5.5, markeredgecolor="#FFFFFF", markeredgewidth=0.7, zorder=3,
         )
+        if (group["exact_std"] > 0).any():
+            axes[0].fill_between(
+                group["p_conflict"], group["exact"] - group["exact_std"], group["exact"] + group["exact_std"],
+                color=color, alpha=0.12, linewidth=0, zorder=2,
+            )
+        if (group["stale_std"] > 0).any():
+            axes[1].fill_between(
+                group["p_conflict"], group["stale"] - group["stale_std"], group["stale"] + group["stale_std"],
+                color=color, alpha=0.12, linewidth=0, zorder=2,
+            )
 
     ungated = grouped[grouped["model"] == "linear_ungated"].sort_values("p_conflict")
     if len(ungated) >= 2 and float(ungated.iloc[-1]["p_conflict"]) >= 0.45:
@@ -274,7 +289,7 @@ def _save_conflict_figure(conflict: pd.DataFrame, out_dir: Path) -> None:
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.965), ncol=4, frameon=False, fontsize=9, columnspacing=1.2)
     fig.suptitle(
-        "Effect of overwrite rate on fixed-state memory (1 seed, 200 steps)",
+        f"Effect of overwrite rate on fixed-state memory ({n_seeds_conflict} seeds, {steps} steps)",
         x=0.015, ha="left", y=1.03, fontsize=11.5, fontweight="bold", color=INK,
     )
     fig.tight_layout(rect=(0, 0, 1, 0.89))
@@ -354,8 +369,17 @@ def run(config: dict, output_dir: str | None = None, config_path: str | None = N
         conflict_agg.to_csv(out_dir / "conflict_summary.csv", index=False)
 
     if config.get("save_figures", True):
-        _save_figures(main_summary, pd.concat(scaling_frames, ignore_index=True) if scaling_frames else pd.DataFrame(), out_dir)
-        _save_conflict_figure(pd.concat(conflict_frames, ignore_index=True) if conflict_frames else pd.DataFrame(), out_dir)
+        _save_figures(
+            main_summary,
+            pd.concat(scaling_frames, ignore_index=True) if scaling_frames else pd.DataFrame(),
+            out_dir,
+            scaling_steps=int(scaling_cfg.get("steps", 100)),
+        )
+        _save_conflict_figure(
+            pd.concat(conflict_frames, ignore_index=True) if conflict_frames else pd.DataFrame(),
+            out_dir,
+            steps=int(conflict_cfg.get("steps", 200)),
+        )
 
     summary = {
         "study": "controlled_memory_probes",

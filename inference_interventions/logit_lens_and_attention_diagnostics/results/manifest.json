@@ -2,8 +2,8 @@
   "study": "logit_lens_and_attention_diagnostics",
   "config": "full.yaml",
   "command": "python -m logit_lens_and_attention_diagnostics.cli --config configs/full.yaml",
-  "date_utc": "2026-12-17T08:32:18Z",
-  "git_commit": "dddad8d",
+  "date_utc": "2026-12-18T01:55:21Z",
+  "git_commit": "6ff4f9b",
   "python": "3.14.6",
   "platform": "Windows-11-10.0.26300-SP0",
   "torch": "2.13.0+cu126",
@@ -12,5 +12,5 @@
   "n_layers": 24,
   "intervention_layer": 17,
   "seed": 0,
-  "n_prompts": 16
+  "n_prompts": 32
 }
